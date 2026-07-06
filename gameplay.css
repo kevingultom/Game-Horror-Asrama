@@ -1,0 +1,310 @@
+/* ===== PENUNGGU — Gameplay Bab 1 (First Person 3D) ===== */
+
+.gameplay {
+  position: fixed; inset: 0; z-index: 70; background: #000;
+  display: block; overflow: hidden;
+}
+#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: none; }
+
+/* ---------- LAPISAN SINEMATIK ---------- */
+.game-grade { position: absolute; inset: 0; z-index: 73; pointer-events: none; }
+.gg-vignette {
+  position: absolute; inset: 0;
+  box-shadow: inset 0 0 22vw 7vw rgba(0,0,0,0.82);
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.55) 100%);
+}
+/* ---------- HUD ---------- */
+.game-hud {
+  position: absolute; inset: 0; z-index: 75; pointer-events: none;
+  --hud-scale: 1;
+}
+.game-hud .hud-flashlight,
+.game-hud .hud-objective,
+.game-hud .stamina { transform-origin: center; }
+.game-hud .hud-flashlight { transform: scale(var(--hud-scale)); transform-origin: top right; }
+.game-hud .hud-objective { transform: scale(var(--hud-scale)); transform-origin: top center; }
+.game-hud .stamina { transform: translateX(-50%) scale(var(--hud-scale)); }
+
+.crosshair {
+  position: absolute; top: 50%; left: 50%; width: 5px; height: 5px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: rgba(220, 215, 205, 0.35); box-shadow: 0 0 4px rgba(0,0,0,.8);
+}
+
+.hud-flashlight {
+  position: absolute; top: 20px; right: 22px;
+  font-family: "Cinzel", serif; letter-spacing: 3px; font-size: 12px; color: #b8b0a4;
+  text-shadow: 0 2px 8px #000;
+  padding: 6px 12px;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(255,220,150,.15); border-radius: 3px;
+}
+.hud-flashlight #fl-state { font-weight: 600; margin-left: 6px; }
+.hud-flashlight #fl-state.on  { color: #ffe9b0; text-shadow: 0 0 10px rgba(255,220,120,.7); }
+.hud-flashlight #fl-state.off { color: #6a6258; }
+
+/* bar stamina */
+.stamina {
+  position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%);
+  width: clamp(140px, 22vw, 220px); height: 6px;
+  background: rgba(255,255,255,0.10); border: 1px solid rgba(0,0,0,0.55);
+  border-radius: 4px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.6);
+}
+.stamina-fill {
+  height: 100%; width: 100%;
+  background: linear-gradient(90deg, #6f8f4f, #b8d07a);
+  transition: width .08s linear, background .3s ease;
+}
+.stamina-fill.low { background: linear-gradient(90deg, #9a3326, #d8543b); }
+
+/* kilat petir (flash putih sekejap) */
+.lightning {
+  position: absolute; inset: 0; background: #cdd6e2; opacity: 0; pointer-events: none;
+}
+.lightning.flash { animation: lightningFlash .9s ease-out; }
+@keyframes lightningFlash {
+  0%{opacity:0} 4%{opacity:.55} 9%{opacity:.05} 14%{opacity:.4} 22%{opacity:0} 100%{opacity:0}
+}
+
+/* ---------- START / PAUSE PROMPT ---------- */
+.game-start {
+  position: absolute; inset: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(6,6,9,.82), rgba(0,0,0,.94));
+  backdrop-filter: blur(2px); text-align: center; cursor: pointer;
+  transition: opacity .5s ease;
+}
+.gs-inner { max-width: min(620px, 88vw); padding: 2rem; }
+.gs-title {
+  font-family: "Nosifer", serif; color: #5a0a0a; font-size: clamp(34px, 8vw, 78px);
+  letter-spacing: 4px; text-shadow: 0 0 26px rgba(90,10,10,.7), 0 2px 18px #000;
+}
+.gs-sub {
+  font-family: "Cinzel", serif; color: #8a8170; letter-spacing: 6px;
+  font-size: clamp(12px, 2vw, 18px); margin: .6rem 0 2rem;
+}
+.gs-story {
+  font-family: "Special Elite", monospace; color: #c8c2b6; line-height: 1.7;
+  letter-spacing: 1px; font-size: clamp(13px, 1.7vw, 18px); margin-bottom: 2.4rem;
+}
+.gs-btn {
+  font-family: "Cinzel", serif; font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 4px;
+  color: #cfc6b8; background: transparent; border: 1px solid rgba(193,18,31,.5);
+  padding: .9rem 2.4rem; cursor: pointer; text-transform: uppercase;
+  transition: all .35s ease;
+}
+.gs-btn:hover { color: #fff; border-color: #c1121f; box-shadow: 0 0 25px rgba(193,18,31,.6); letter-spacing: 6px; }
+.gs-hint {
+  margin: 2.2rem auto 0;
+  text-align: center;
+  font-family: "Special Elite", monospace; font-size: 12px;
+  color: #6a6258; letter-spacing: 2px;
+}
+.gs-hint b { color: #9a9286; }
+
+/* ---------- LOADING ---------- */
+.game-loading {
+  position: absolute; inset: 0; z-index: 85; background: #000;
+  display: flex; align-items: center; justify-content: center;
+}
+.game-loading p {
+  font-family: "Special Elite", monospace; color: #5a534b; letter-spacing: 4px;
+  font-size: clamp(13px, 2vw, 18px); animation: breathe 3s ease-in-out infinite;
+}
+
+.gameplay .hidden, .game-hud.hidden { display: none !important; }
+
+/* ---------- INTERAKSI PROMPT ---------- */
+.interact-prompt {
+  position: absolute; left: 50%; top: 58%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border: 1px solid rgba(255,220,150,.5);
+  background: rgba(0,0,0,.55); border-radius: 4px;
+  font-family: "Cinzel", serif; color: #ffe9b0; letter-spacing: 3px; font-size: 14px;
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+  animation: ipPulse 1.6s ease-in-out infinite;
+}
+.interact-prompt.hidden { display: none !important; }
+.ip-key {
+  display: inline-block; min-width: 22px; padding: 2px 8px;
+  background: #ffe9b0; color: #1a1308; border-radius: 3px;
+  font-weight: 700; text-align: center;
+}
+@keyframes ipPulse { 0%,100%{opacity:.85} 50%{opacity:1} }
+
+/* ---------- HUD TOAST ---------- */
+.hud-toast {
+  position: absolute; left: 50%; top: 22%; transform: translateX(-50%);
+  padding: 12px 26px;
+  font-family: "Cinzel", serif; color: #d8323b; letter-spacing: 4px; font-size: 16px;
+  text-shadow: 0 2px 10px #000;
+  opacity: 0; pointer-events: none;
+  transition: opacity .35s ease;
+}
+.hud-toast.show { opacity: 1; }
+
+/* ---------- INVENTORY (TAB) ---------- */
+.inventory {
+  position: absolute; inset: 0; z-index: 88;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(6,6,9,.85), rgba(0,0,0,.95));
+  backdrop-filter: blur(3px);
+  animation: pmFadeIn .2s ease both;
+}
+.inventory.hidden { display: none !important; }
+.inv-card {
+  width: min(520px, 92vw); padding: 2.2rem 2rem 1.6rem;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  border: 1px solid rgba(193,18,31,.28);
+  background: linear-gradient(180deg, rgba(12,10,14,.7), rgba(4,3,6,.88));
+  box-shadow: 0 0 50px rgba(0,0,0,.7), inset 0 0 40px rgba(193,18,31,.06);
+}
+.inv-title {
+  font-family: "Nosifer", serif; color: #c1121f; font-size: clamp(26px, 4vw, 38px);
+  letter-spacing: 8px; margin: 0;
+  text-shadow: 0 0 24px rgba(193,18,31,.55), 0 2px 14px #000;
+}
+.inv-sub {
+  font-family: "Cinzel", serif; color: #8a8170; letter-spacing: 4px;
+  font-size: 12px; margin: .4rem 0 1.4rem;
+}
+.inv-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  width: 100%;
+  margin: 0 0 1.4rem;
+}
+.inv-slot {
+  aspect-ratio: 1/1; border: 1px solid rgba(193,18,31,.2);
+  background: rgba(12,10,14,.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 8px;
+}
+.inv-slot.empty { opacity: .25; }
+.inv-icon { font-size: 28px; }
+.inv-name {
+  font-family: "Cinzel", serif; color: #cfc6b8; letter-spacing: 2px;
+  font-size: 10px;
+}
+.inv-hint {
+  font-family: "Special Elite", monospace; font-size: 11px;
+  color: #5a534b; letter-spacing: 2px;
+}
+
+/* ---------- PAUSE MENU (ESC) ---------- */
+.pause-menu {
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(6,6,9,.86), rgba(0,0,0,.96));
+  backdrop-filter: blur(3px);
+  animation: pmFadeIn .25s ease both;
+}
+@keyframes pmFadeIn { from { opacity: 0 } to { opacity: 1 } }
+.pause-menu.hidden { display: none !important; }
+
+.pm-card {
+  width: min(480px, 90vw); padding: 2.6rem 2.2rem 2rem;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  border: 1px solid rgba(193,18,31,.28);
+  background: linear-gradient(180deg, rgba(12,10,14,.65), rgba(4,3,6,.85));
+  box-shadow: 0 0 50px rgba(0,0,0,.7), inset 0 0 40px rgba(193,18,31,.06);
+}
+.pm-card.hidden { display: none !important; }
+.pm-title {
+  font-family: "Nosifer", serif; color: #c1121f; font-size: clamp(28px, 5vw, 44px);
+  letter-spacing: 8px; text-shadow: 0 0 24px rgba(193,18,31,.55), 0 2px 14px #000;
+  margin: 0;
+}
+.pm-sub {
+  font-family: "Cinzel", serif; color: #8a8170; letter-spacing: 4px;
+  font-size: clamp(11px, 1.4vw, 14px); margin: .4rem 0 1.6rem;
+}
+.pm-actions {
+  display: flex; flex-direction: column; gap: .7rem; align-items: stretch;
+  width: 100%; max-width: 320px;
+}
+.pm-actions-foot { margin-top: 1.6rem; }
+.pm-btn {
+  font-family: "Cinzel", serif; font-size: clamp(13px, 1.5vw, 17px); letter-spacing: 5px;
+  color: #cfc6b8; background: transparent; border: 1px solid rgba(193,18,31,.4);
+  padding: .8rem 1.6rem; cursor: pointer; text-transform: uppercase;
+  transition: all .3s ease;
+}
+.pm-btn:hover { color: #fff; border-color: #c1121f; box-shadow: 0 0 22px rgba(193,18,31,.5); letter-spacing: 7px; }
+.pm-btn-quit { border-color: rgba(140,140,140,.25); color: #8a8170; }
+.pm-btn-quit:hover { color: #fff; border-color: #5a0a0a; box-shadow: 0 0 18px rgba(90,10,10,.5); }
+.pm-hint {
+  margin-top: 1.4rem; font-family: "Special Elite", monospace; font-size: 11px;
+  color: #5a534b; letter-spacing: 2px;
+}
+
+/* settings panel */
+.pm-card-settings { width: min(780px, 94vw); padding: 2.2rem 2rem; text-align: left; }
+.pm-card-settings .pm-title, .pm-card-settings .pm-sub { text-align: center; }
+.pm-grid {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.8rem;
+  margin-top: .5rem;
+}
+.pm-col { display: flex; flex-direction: column; }
+.pm-col-controls {
+  padding-left: 1.4rem;
+  border-left: 1px solid rgba(193,18,31,.18);
+}
+.pm-col-title { margin-bottom: .8rem; }
+@media (max-width: 680px) {
+  .pm-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .pm-col-controls { padding-left: 0; border-left: none; border-top: 1px solid rgba(193,18,31,.18); padding-top: 1rem; }
+}
+.pm-row {
+  display: flex; flex-direction: column; gap: .5rem; margin: 1.1rem 0;
+  padding-bottom: 1rem; border-bottom: 1px solid rgba(193,18,31,.12);
+}
+.pm-row:last-of-type { border-bottom: none; }
+.pm-row-toggle { flex-direction: row; align-items: center; justify-content: space-between; }
+.pm-label {
+  font-family: "Cinzel", serif; color: #b8b0a4; font-size: 13px; letter-spacing: 3px;
+}
+.pm-control { display: flex; align-items: center; gap: 14px; }
+.pm-control input[type="range"] {
+  flex: 1; appearance: none; -webkit-appearance: none; height: 3px;
+  background: rgba(193,18,31,.22); border-radius: 2px; outline: none;
+}
+.pm-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: #c1121f; box-shadow: 0 0 10px rgba(193,18,31,.7); cursor: pointer;
+}
+.pm-control input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%; border: none;
+  background: #c1121f; box-shadow: 0 0 10px rgba(193,18,31,.7); cursor: pointer;
+}
+.pm-val {
+  font-family: "Special Elite", monospace; color: #cfc6b8; font-size: 12px;
+  letter-spacing: 1px; min-width: 56px; text-align: right;
+}
+.pm-toggle {
+  font-family: "Cinzel", serif; font-size: 12px; letter-spacing: 4px;
+  color: #cfc6b8; background: transparent; border: 1px solid rgba(193,18,31,.4);
+  padding: .5rem 1rem; cursor: pointer; min-width: 96px;
+  transition: all .25s ease;
+}
+.pm-toggle.off { color: #6a6258; border-color: rgba(120,120,120,.3); }
+.pm-toggle:hover { color: #fff; border-color: #c1121f; }
+
+/* daftar kontrol di pengaturan (kolom kanan) */
+.pm-keys-list {
+  display: flex; flex-direction: column; gap: 5px;
+}
+.pm-key-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 0;
+  font-family: "Special Elite", monospace; font-size: 11px;
+  color: #b8b0a4; letter-spacing: 1px;
+}
+.pm-key-row kbd {
+  display: inline-block; min-width: 54px; text-align: center;
+  padding: 3px 6px; font-family: "Cinzel", serif; font-size: 10px;
+  background: rgba(255,220,150,.08); color: #ffe9b0;
+  border: 1px solid rgba(255,220,150,.3); border-radius: 3px;
+  letter-spacing: 2px;
+}
+.pm-key-row span { flex: 1; }

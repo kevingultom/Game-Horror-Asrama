@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PENUNGGU — Horror Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Cinzel:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="story.css" />
+  <link rel="stylesheet" href="gameplay.css" />
+</head>
+<body>
+  <!-- Layer kabut / fog -->
+  <div class="fog">
+    <div class="fog-layer fog-1"></div>
+    <div class="fog-layer fog-2"></div>
+    <div class="fog-layer fog-3"></div>
+  </div>
+
+  <!-- Vignette gelap di pinggir -->
+  <div class="vignette"></div>
+  <!-- Garis scan / noise CRT -->
+  <div class="noise"></div>
+
+  <!-- Overlay masuk (perlu klik buat unlock audio) -->
+  <div id="enter-screen" class="enter-screen">
+    <div class="enter-inner">
+      <div class="enter-eye">👁</div>
+      <p class="enter-text">ada yang menunggumu di dalam...</p>
+      <button id="enter-btn" class="enter-btn">KLIK UNTUK MASUK</button>
+      <p class="enter-hint">disarankan pakai headphone &amp; layar gelap</p>
+    </div>
+  </div>
+
+  <!-- Menu utama -->
+  <main id="menu" class="menu hidden">
+    <h1 class="title" data-text="PENUNGGU">PENUNGGU</h1>
+    <p class="subtitle">— mereka tak pernah benar-benar pergi —</p>
+
+    <nav class="menu-nav">
+      <button class="menu-btn" id="btn-continue" disabled>
+        <span class="btn-label">Lanjutkan</span>
+        <span class="btn-sub" id="continue-sub">tidak ada simpanan</span>
+      </button>
+      <button class="menu-btn" id="btn-new">
+        <span class="btn-label">Permainan Baru</span>
+        <span class="btn-sub">mulai dari awal</span>
+      </button>
+      <button class="menu-btn" id="btn-exit">
+        <span class="btn-label">Keluar</span>
+        <span class="btn-sub">jika kau berani</span>
+      </button>
+    </nav>
+
+    <button id="sound-toggle" class="sound-toggle" title="Suara">
+      <span id="sound-icon">♪</span>
+    </button>
+
+    <footer class="footer">v0.1 — prototype</footer>
+  </main>
+
+  <!-- Cutscene intro -->
+  <div id="story" class="story hidden">
+    <div id="scene-img" class="scene-img"></div>
+    <div id="story-overlay" class="story-overlay"></div>
+    <div id="story-grade" class="grade"></div>
+    <div class="grain"></div>
+    <div id="scare-flash" class="scare-flash"></div>
+    <div class="story-narration"><p id="story-text"></p></div>
+    <button id="story-skip" class="story-skip">LEWATI ▸▸</button>
+    <div id="story-hint" class="story-hint">klik layar untuk mempercepat</div>
+    <div class="story-vignette"></div>
+  </div>
+
+  <!-- Gameplay Bab 1 — First Person (POV mata) -->
+  <div id="gameplay" class="gameplay hidden">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Lapisan sinematik: vignette -->
+    <div class="game-grade" aria-hidden="true">
+      <div class="gg-vignette"></div>
+    </div>
+
+    <!-- HUD -->
+    <div id="game-hud" class="game-hud hidden">
+      <div class="crosshair"></div>
+      <div id="stamina" class="stamina"><div id="stamina-fill" class="stamina-fill"></div></div>
+      <div class="hud-flashlight">SENTER: <span id="fl-state" class="off">MATI</span></div>
+      <div id="lightning" class="lightning"></div>
+
+      <!-- prompt interaksi (mendekat ke objek) -->
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <span class="ip-key">E</span>
+        <span class="ip-text">aksi</span>
+      </div>
+
+      <!-- pesan singkat (mis. "pintu terkunci") -->
+      <div id="hud-toast" class="hud-toast"></div>
+    </div>
+
+    <!-- inventory / tas (TAB) -->
+    <div id="inventory" class="inventory hidden">
+      <div class="inv-card">
+        <h2 class="inv-title">TAS</h2>
+        <p class="inv-sub">— barang yang kau temukan —</p>
+        <div id="inv-grid" class="inv-grid"></div>
+        <p class="inv-hint">tekan TAB untuk tutup</p>
+      </div>
+    </div>
+
+    <!-- Prompt mulai (butuh klik buat pointer-lock) -->
+    <div id="game-start" class="game-start">
+      <div class="gs-inner">
+        <h2 class="gs-title">BAB 1</h2>
+        <p class="gs-sub">— PINTU MASUK —</p>
+        <p class="gs-story">Hujan turun deras. Gerbang berkarat itu menjulang di hadapanmu.<br />Hanya senter di tanganmu yang menemani.</p>
+        <button id="gs-btn" class="gs-btn">KLIK UNTUK MASUK</button>
+        <p class="gs-hint">tekan <b>ESC</b> &middot; pilih <b>PENGATURAN</b> untuk lihat kontrol</p>
+      </div>
+    </div>
+
+    <!-- Layar loading 3D -->
+    <div id="game-loading" class="game-loading hidden"><p>memuat kegelapan...</p></div>
+
+    <!-- Menu jeda (ESC) -->
+    <div id="pause-menu" class="pause-menu hidden">
+      <div class="pm-card" id="pm-main">
+        <h2 class="pm-title">JEDA</h2>
+        <p class="pm-sub">— permainan dihentikan sementara —</p>
+        <div class="pm-actions">
+          <button id="pm-resume" class="pm-btn">LANJUTKAN</button>
+          <button id="pm-settings" class="pm-btn">PENGATURAN</button>
+          <button id="pm-quit" class="pm-btn pm-btn-quit">KELUAR</button>
+        </div>
+        <p class="pm-hint">tekan ESC untuk lanjut</p>
+      </div>
+
+      <div class="pm-card pm-card-settings hidden" id="pm-settings-panel">
+        <h2 class="pm-title">PENGATURAN</h2>
+        <p class="pm-sub">— sesuaikan permainanmu —</p>
+
+        <div class="pm-grid">
+          <div class="pm-col">
+            <div class="pm-row">
+              <label class="pm-label" for="set-hud">Ukuran keterangan layar</label>
+              <div class="pm-control">
+                <input id="set-hud" type="range" min="0.7" max="1.6" step="0.05" value="1" />
+                <span id="set-hud-val" class="pm-val">100%</span>
+              </div>
+            </div>
+
+            <div class="pm-row">
+              <label class="pm-label" for="set-sens">Sensitivitas mouse</label>
+              <div class="pm-control">
+                <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" />
+                <span id="set-sens-val" class="pm-val">1.00x</span>
+              </div>
+            </div>
+
+            <div class="pm-row pm-row-toggle">
+              <label class="pm-label" for="set-music">Musik &amp; suara</label>
+              <button id="set-music" class="pm-toggle" type="button">NYALA</button>
+            </div>
+          </div>
+
+          <div class="pm-col pm-col-controls">
+            <div class="pm-label pm-col-title">Kontrol permainan</div>
+            <div class="pm-keys-list">
+              <div class="pm-key-row"><kbd>WASD</kbd><span>bergerak</span></div>
+              <div class="pm-key-row"><kbd>Shift</kbd><span>lari</span></div>
+              <div class="pm-key-row"><kbd>Spasi</kbd><span>lompat</span></div>
+              <div class="pm-key-row"><kbd>Ctrl</kbd><span>jongkok (tap 2x: tiarap)</span></div>
+              <div class="pm-key-row"><kbd>Mouse</kbd><span>melihat</span></div>
+              <div class="pm-key-row"><kbd>RMB</kbd><span>senter</span></div>
+              <div class="pm-key-row"><kbd>E</kbd><span>aksi / buka pintu</span></div>
+              <div class="pm-key-row"><kbd>Tangga</kbd><span>didaki (jalan saja)</span></div>
+              <div class="pm-key-row"><kbd>Tab</kbd><span>tas</span></div>
+              <div class="pm-key-row"><kbd>Esc</kbd><span>jeda</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pm-actions pm-actions-foot">
+          <button id="pm-back" class="pm-btn">KEMBALI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay keluar -->
+  <div id="exit-screen" class="exit-screen hidden">
+    <p class="exit-text">selamat tinggal... untuk sekarang.</p>
+  </div>
+
+  <script src="script.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/PointerLockControls.js"></script>
+  <script src="gameplay.js"></script>
+  <script src="story.js"></script>
+</body>
+</html>
